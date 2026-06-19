@@ -48,6 +48,14 @@ def get_snapshot(symbol: str) -> dict:
     return md.get_snapshot(symbol).model_dump()
 
 
+@mcp.tool()
+def get_recent_news(symbol: str, limit: int = 8) -> dict:
+    """Get recent news headlines for a ticker with per-headline and overall sentiment (VADER)."""
+    from ..providers import news as nd
+
+    return nd.get_recent_news(symbol, limit=limit).model_dump(mode="json")
+
+
 def main() -> None:
     mcp.run()
 

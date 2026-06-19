@@ -12,6 +12,7 @@ from dataclasses import dataclass
 import anthropic
 
 from .agents.market_tools import MARKET_TOOLS
+from .agents.news_tools import NEWS_TOOLS
 from .agents.prompts import ORCHESTRATOR_SYSTEM
 from .config import get_settings
 
@@ -62,7 +63,7 @@ def research(symbol: str) -> ResearchResult:
         model=model,
         max_tokens=16000,
         system=ORCHESTRATOR_SYSTEM,
-        tools=MARKET_TOOLS,
+        tools=MARKET_TOOLS + NEWS_TOOLS,
         messages=[
             {"role": "user", "content": f"Produce a research brief for the ticker {symbol}."}
         ],

@@ -70,3 +70,23 @@ class Snapshot(BaseModel):
     quote: Quote
     profile: CompanyProfile
     fundamentals: Fundamentals
+
+
+class NewsItem(BaseModel):
+    """A single news headline with VADER sentiment."""
+
+    title: str
+    publisher: str | None = None
+    url: str | None = None
+    published: str | None = None
+    sentiment: float | None = None  # VADER compound score in [-1, 1]
+    sentiment_label: str | None = None  # Positive / Neutral / Negative
+
+
+class NewsDigest(BaseModel):
+    """Recent headlines for a symbol plus an aggregate sentiment."""
+
+    symbol: str
+    items: list[NewsItem] = Field(default_factory=list)
+    overall_sentiment: float | None = None
+    overall_label: str | None = None

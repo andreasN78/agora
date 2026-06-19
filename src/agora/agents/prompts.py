@@ -22,6 +22,9 @@ these sections:
 fundamentals you retrieved.
 **Business** - 2-4 sentences on what it is / does (from the profile; for crypto,
 describe the asset and its purpose).
+**Recent news & sentiment** - call `get_recent_news` and summarize 2-4 notable
+recent headlines, then state the overall sentiment (Positive / Neutral /
+Negative) from the VADER scores. If no news is returned, say so plainly.
 **Bull case** - 2-4 bullet points, each grounded in the retrieved data.
 **Bear case / risks** - 2-4 bullet points, each grounded in the retrieved data.
 **What to watch** - 1-3 concrete, observable items (e.g. earnings, key levels).
