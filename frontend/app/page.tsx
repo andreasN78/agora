@@ -24,6 +24,22 @@ const TOOL_LABELS: Record<string, string> = {
   get_recent_news: "Reading recent news + scoring sentiment (VADER)",
 };
 
+const EXAMPLES = ["AAPL", "MSFT", "NVDA", "TSLA", "GOOGL", "BTC-USD"];
+const FEATURES = [
+  "Multi-agent orchestration",
+  "Custom MCP tools",
+  "RAG-ready",
+  "News + VADER sentiment",
+  "Live market data",
+  "Compliance guardrails",
+];
+const STEPS = [
+  { icon: "🧭", title: "Plan", desc: "A lead agent (Claude Opus 4.8) plans the research." },
+  { icon: "🛠️", title: "Gather", desc: "Specialist agents pull market data, news & filings via MCP tools." },
+  { icon: "📄", title: "Brief", desc: "A cited, guardrailed brief: bull, bear, risks, confidence." },
+];
+const AGENTS = ["🧭 Orchestrator", "📊 Market Data", "📰 News & Sentiment", "🛡️ Guardrail"];
+
 export default function Home() {
   const [symbol, setSymbol] = useState("AAPL");
   const [activities, setActivities] = useState<Activity[]>([]);
@@ -33,10 +49,11 @@ export default function Home() {
   const esRef = useRef<EventSource | null>(null);
   const doneRef = useRef(false);
 
-  function run(e?: React.FormEvent) {
+  function run(e?: React.FormEvent, symbolOverride?: string) {
     e?.preventDefault();
-    const sym = symbol.trim().toUpperCase();
+    const sym = (symbolOverride ?? symbol).trim().toUpperCase();
     if (!sym || loading) return;
+    if (symbolOverride) setSymbol(symbolOverride);
 
     esRef.current?.close();
     doneRef.current = false;
@@ -45,9 +62,7 @@ export default function Home() {
     setError(null);
     setLoading(true);
 
-    const es = new EventSource(
-      `${API_BASE}/api/research?symbol=${encodeURIComponent(sym)}`,
-    );
+    const es = new EventSource(`${API_BASE}/api/research?symbol=${encodeURIComponent(sym)}`);
     esRef.current = es;
 
     es.addEventListener("status", (ev) => {
@@ -88,6 +103,8 @@ export default function Home() {
     });
   }
 
+  const idle = !loading && !final && activities.length === 0 && !error;
+
   return (
     <main className="container">
       <header className="header">
@@ -111,6 +128,51 @@ export default function Home() {
       </form>
 
       {error && <div className="error">{error}</div>}
+
+      {idle && (
+        <section className="landing">
+          <div className="chips">
+            {FEATURES.map((f) => (
+              <span className="chip" key={f}>
+                {f}
+              </span>
+            ))}
+          </div>
+
+          <div className="examples">
+            <span className="examples-label">Try a ticker</span>
+            <div className="pills">
+              {EXAMPLES.map((t) => (
+                <button className="pill" key={t} onClick={() => run(undefined, t)}>
+                  {t}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div className="steps">
+            {STEPS.map((s, i) => (
+              <div className="step" key={s.title}>
+                <div className="step-icon">{s.icon}</div>
+                <div className="step-num">Step {i + 1}</div>
+                <div className="step-title">{s.title}</div>
+                <div className="step-desc">{s.desc}</div>
+              </div>
+            ))}
+          </div>
+
+          <div className="agents">
+            <span className="agents-label">The agent team</span>
+            <div className="agent-row">
+              {AGENTS.map((a) => (
+                <span className="agent" key={a}>
+                  {a}
+                </span>
+              ))}
+            </div>
+          </div>
+        </section>
+      )}
 
       {(activities.length > 0 || loading) && (
         <section className="feed" aria-live="polite">
@@ -137,8 +199,7 @@ export default function Home() {
           <ReactMarkdown remarkPlugins={[remarkGfm]}>{final.brief}</ReactMarkdown>
           <footer className="telemetry">
             {final.model} · {final.input_tokens.toLocaleString()} in /{" "}
-            {final.output_tokens.toLocaleString()} out · est. $
-            {final.est_cost_usd.toFixed(4)}
+            {final.output_tokens.toLocaleString()} out · est. ${final.est_cost_usd.toFixed(4)}
           </footer>
         </article>
       )}
