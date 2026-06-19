@@ -24,21 +24,38 @@ const TOOL_LABELS: Record<string, string> = {
   get_recent_news: "Reading recent news + scoring sentiment (VADER)",
 };
 
-const EXAMPLES = ["AAPL", "MSFT", "NVDA", "TSLA", "GOOGL", "BTC-USD"];
-const FEATURES = [
+const SUGGESTED = ["AAPL", "MSFT", "NVDA", "TSLA", "GOOGL", "AMZN", "BTC-USD", "ETH-USD"];
+
+const CAPABILITIES = [
   "Multi-agent orchestration",
-  "Custom MCP tools",
+  "MCP tools",
   "RAG-ready",
   "News + VADER sentiment",
   "Live market data",
   "Compliance guardrails",
 ];
-const STEPS = [
-  { icon: "🧭", title: "Plan", desc: "A lead agent (Claude Opus 4.8) plans the research." },
-  { icon: "🛠️", title: "Gather", desc: "Specialist agents pull market data, news & filings via MCP tools." },
-  { icon: "📄", title: "Brief", desc: "A cited, guardrailed brief: bull, bear, risks, confidence." },
+
+const WORKFLOW = [
+  { n: "01", title: "Plan", desc: "Lead agent (Claude Opus 4.8) scopes the research." },
+  { n: "02", title: "Gather", desc: "Specialists call MCP tools for market data, news & filings." },
+  { n: "03", title: "Synthesize", desc: "A cited, guardrailed brief: bull, bear, risks, confidence." },
 ];
-const AGENTS = ["🧭 Orchestrator", "📊 Market Data", "📰 News & Sentiment", "🛡️ Guardrail"];
+
+const TEAM = [
+  { icon: "🧭", name: "Orchestrator", role: "Plans & delegates" },
+  { icon: "📊", name: "Market Data", role: "Quotes, fundamentals, history" },
+  { icon: "📰", name: "News & Sentiment", role: "Headlines + VADER scoring" },
+  { icon: "🛡️", name: "Risk & Guardrail", role: "Compliance & fact-checks" },
+];
+
+const REPORT_SECTIONS = [
+  "Snapshot",
+  "Business",
+  "Bull case",
+  "Bear case / risks",
+  "What to watch",
+  "Confidence",
+];
 
 export default function Home() {
   const [symbol, setSymbol] = useState("AAPL");
@@ -106,103 +123,174 @@ export default function Home() {
   const idle = !loading && !final && activities.length === 0 && !error;
 
   return (
-    <main className="container">
-      <header className="header">
-        <h1 className="logo">🏛️ Agora</h1>
-        <p className="tagline">Agentic AI research analyst for equities &amp; crypto</p>
-        <p className="disclaimer">Educational / research demo — not investment advice</p>
+    <div className="app">
+      <header className="topbar">
+        <div className="brand">
+          <span className="brand-mark">🏛️</span>
+          <span className="brand-name">Agora</span>
+          <span className="brand-divider" />
+          <span className="brand-sub">Agentic research analyst · equities &amp; crypto</span>
+        </div>
+        <span className="pill-warn">Educational / research demo — not investment advice</span>
       </header>
 
-      <form className="searchbar" onSubmit={run}>
-        <input
-          className="input"
-          value={symbol}
-          onChange={(e) => setSymbol(e.target.value)}
-          placeholder="Ticker — e.g. AAPL, MSFT, BTC-USD"
-          aria-label="Ticker symbol"
-          autoFocus
-        />
-        <button className="button" type="submit" disabled={loading}>
-          {loading ? "Researching…" : "Research"}
-        </button>
-      </form>
+      <main className="layout">
+        <section className="command">
+          <span className="eyebrow">Equity &amp; crypto research</span>
+          <h1 className="command-title">
+            Institutional-style research on any ticker in ~30 seconds.
+          </h1>
+          <p className="command-desc">
+            A team of AI agents pulls live market data, news sentiment, and filings — then writes a
+            cited brief with bull and bear cases, key risks, and a confidence call.
+          </p>
 
-      {error && <div className="error">{error}</div>}
-
-      {idle && (
-        <section className="landing">
-          <div className="chips">
-            {FEATURES.map((f) => (
-              <span className="chip" key={f}>
-                {f}
+          <form className="search" onSubmit={run}>
+            <div className="search-field">
+              <span className="search-icon" aria-hidden>
+                ⌕
               </span>
-            ))}
-          </div>
-
-          <div className="examples">
-            <span className="examples-label">Try a ticker</span>
-            <div className="pills">
-              {EXAMPLES.map((t) => (
-                <button className="pill" key={t} onClick={() => run(undefined, t)}>
-                  {t}
-                </button>
-              ))}
+              <input
+                className="search-input"
+                value={symbol}
+                onChange={(e) => setSymbol(e.target.value)}
+                placeholder="Enter a ticker — AAPL, MSFT, BTC-USD…"
+                aria-label="Ticker symbol"
+                autoFocus
+              />
             </div>
-          </div>
+            <button className="btn-primary" type="submit" disabled={loading}>
+              {loading ? "Researching…" : "Run research"}
+            </button>
+          </form>
 
-          <div className="steps">
-            {STEPS.map((s, i) => (
-              <div className="step" key={s.title}>
-                <div className="step-icon">{s.icon}</div>
-                <div className="step-num">Step {i + 1}</div>
-                <div className="step-title">{s.title}</div>
-                <div className="step-desc">{s.desc}</div>
+          <div className="command-meta">
+            <div className="suggested">
+              <span className="meta-label">Suggested</span>
+              <div className="pills">
+                {SUGGESTED.map((t) => (
+                  <button className="pill" key={t} onClick={() => run(undefined, t)} disabled={loading}>
+                    {t}
+                  </button>
+                ))}
               </div>
-            ))}
-          </div>
-
-          <div className="agents">
-            <span className="agents-label">The agent team</span>
-            <div className="agent-row">
-              {AGENTS.map((a) => (
-                <span className="agent" key={a}>
-                  {a}
+            </div>
+            <div className="caps">
+              {CAPABILITIES.map((c) => (
+                <span className="tag" key={c}>
+                  {c}
                 </span>
               ))}
             </div>
           </div>
         </section>
-      )}
 
-      {(activities.length > 0 || loading) && (
-        <section className="feed" aria-live="polite">
-          {activities.map((a, i) => (
-            <div className={`feed-item ${a.kind}`} key={i}>
-              <span className="dot" />
-              <span className="feed-label">
-                {a.label}
-                {a.detail ? ` (${a.detail})` : ""}
+        {error && <div className="error">{error}</div>}
+
+        {idle && (
+          <section className="grid3">
+            <div className="panel">
+              <div className="panel-head">
+                <span className="panel-title">Workflow</span>
+                <span className="panel-tag">3 steps</span>
+              </div>
+              <ol className="workflow">
+                {WORKFLOW.map((s) => (
+                  <li key={s.n}>
+                    <span className="wf-n">{s.n}</span>
+                    <div>
+                      <div className="wf-title">{s.title}</div>
+                      <div className="wf-desc">{s.desc}</div>
+                    </div>
+                  </li>
+                ))}
+              </ol>
+            </div>
+
+            <div className="panel">
+              <div className="panel-head">
+                <span className="panel-title">Agent team</span>
+                <span className="panel-tag">4 agents</span>
+              </div>
+              <ul className="team">
+                {TEAM.map((a) => (
+                  <li key={a.name}>
+                    <span className="team-icon">{a.icon}</span>
+                    <div className="team-text">
+                      <div className="team-name">{a.name}</div>
+                      <div className="team-role">{a.role}</div>
+                    </div>
+                    <span className="dot dot-idle" />
+                  </li>
+                ))}
+              </ul>
+            </div>
+
+            <div className="panel">
+              <div className="panel-head">
+                <span className="panel-title">Sample report</span>
+                <span className="panel-tag">output</span>
+              </div>
+              <div className="report-preview">
+                <div className="rp-head">
+                  <span className="rp-ticker">AAPL</span>
+                  <span className="rp-name">Apple Inc.</span>
+                  <span className="badge-pos">Confidence: High</span>
+                </div>
+                <div className="rp-sections">
+                  {REPORT_SECTIONS.map((s, i) => (
+                    <div className="rp-row" key={s}>
+                      <span className="rp-label">{s}</span>
+                      <span className="rp-bar" style={{ width: `${88 - i * 9}%` }} />
+                    </div>
+                  ))}
+                </div>
+                <div className="rp-foot">Grounded in tool data · cited · not advice</div>
+              </div>
+            </div>
+          </section>
+        )}
+
+        {!final && (loading || activities.length > 0) && (
+          <section className="panel run">
+            <div className="panel-head">
+              <span className="panel-title">Live run{symbol ? ` · ${symbol.toUpperCase()}` : ""}</span>
+              <span className={`panel-tag ${loading ? "tag-live" : ""}`}>
+                {loading ? "running" : "done"}
               </span>
             </div>
-          ))}
-          {loading && (
-            <div className="feed-item working">
-              <span className="dot spin" />
-              <span className="feed-label">Synthesizing brief…</span>
+            <div className="feed" aria-live="polite">
+              {activities.map((a, i) => (
+                <div className={`feed-item ${a.kind}`} key={i}>
+                  <span className="dot" />
+                  <span className="feed-label">
+                    {a.label}
+                    {a.detail ? ` (${a.detail})` : ""}
+                  </span>
+                </div>
+              ))}
+              {loading && (
+                <div className="feed-item working">
+                  <span className="dot spin" />
+                  <span className="feed-label">Synthesizing brief…</span>
+                </div>
+              )}
             </div>
-          )}
-        </section>
-      )}
+          </section>
+        )}
 
-      {final && (
-        <article className="brief">
-          <ReactMarkdown remarkPlugins={[remarkGfm]}>{final.brief}</ReactMarkdown>
-          <footer className="telemetry">
-            {final.model} · {final.input_tokens.toLocaleString()} in /{" "}
-            {final.output_tokens.toLocaleString()} out · est. ${final.est_cost_usd.toFixed(4)}
-          </footer>
-        </article>
-      )}
-    </main>
+        {final && (
+          <section className="panel report">
+            <article className="brief">
+              <ReactMarkdown remarkPlugins={[remarkGfm]}>{final.brief}</ReactMarkdown>
+            </article>
+            <footer className="telemetry">
+              {final.model} · {final.input_tokens.toLocaleString()} in /{" "}
+              {final.output_tokens.toLocaleString()} out · est. ${final.est_cost_usd.toFixed(4)}
+            </footer>
+          </section>
+        )}
+      </main>
+    </div>
   );
 }
