@@ -1,103 +1,109 @@
 # 🏛️ Agora
 
-**An agentic, MCP-powered AI research analyst for equities & crypto.**
-
-Ask Agora about a ticker and a team of specialized AI agents researches it — market data, news & sentiment, and SEC filings — then synthesizes a **cited, structured research brief**, passed through a built-in safety/guardrail layer before you ever see it.
+**An agentic AI research analyst for equities & crypto.** Enter a ticker; a Claude-powered analyst pulls live market data and recent news, scores sentiment, and streams back a **cited, structured research brief** — bull case, bear case, risks, and a confidence call — in about 30 seconds.
 
 > ⚠️ **Educational / research demonstration only — NOT investment advice.**
 > Agora synthesizes publicly available information to demonstrate agentic-AI engineering. It does **not** provide buy/sell recommendations or personalized financial advice. Markets are risky; always do your own research and consult a licensed professional.
 
-![status](https://img.shields.io/badge/status-under%20construction-orange)
-![python](https://img.shields.io/badge/python-3.12-blue)
+![status](https://img.shields.io/badge/status-active%20development-2bd4a7)
+![python](https://img.shields.io/badge/python-3.12-4f9dff)
+![next](https://img.shields.io/badge/Next.js-14.2-000000)
 ![llm](https://img.shields.io/badge/LLM-Claude%20Opus%204.8-8A2BE2)
 ![license](https://img.shields.io/badge/license-MIT-green)
 
+![Agora research console](docs/cockpit.png)
+
 ---
 
-## Why Agora?
+## What it is
 
-Most AI portfolio projects stop at "chat with a PDF." Agora is a **production-shaped, multi-agent system** that exercises the full modern AI-engineering stack in a real, regulated domain (financial research):
+Most AI portfolio projects stop at "chat with a PDF." Agora is a **production-shaped agentic system** in a real, regulated domain (financial research). A lead agent on **Claude Opus 4.8** plans the work and calls tools served over the **Model Context Protocol (MCP)** to gather evidence, then writes a brief that is grounded in the retrieved data and passed through a compliance/guardrail layer.
 
-- 🧠 **Multi-agent orchestration** — a lead analyst plans and delegates to specialists
-- 🔌 **Model Context Protocol (MCP)** — tools exposed via a custom, reusable MCP server
-- 📚 **RAG** over SEC filings with a vector DB and inline citations
-- 📰 **NLP / sentiment** over recent news
-- 🛡️ **Guardrails & safety** — a compliance agent enforces disclaimers and checks claims against source data
-- 🧪 **Evals** — faithfulness & citation-accuracy scoring
-- 📈 **Observability** — token, cost, and latency tracing
-- 🚀 **Production deploy** — FastAPI + Docker → Azure Container Apps + CI/CD, Next.js front end
+## What works today
+
+- 🧠 **Agentic orchestration** on Claude Opus 4.8 via the `anthropic` SDK tool runner
+- 🔌 **Custom MCP server** (Model Context Protocol) exposing market-data tools to any MCP client
+- 📊 **Live market data** — price, fundamentals, history (yfinance, no API key)
+- 📰 **News + sentiment** — recent headlines scored with **VADER**
+- 🛡️ **Compliance guardrails** — grounded in tool data, "not investment advice" enforced, no invented numbers
+- ⚡ **Streaming API** — `FastAPI` server-sent events (watch the agent work in real time)
+- 🖥️ **Next.js "Research Floor" UI** — command bar, live agent pipeline, analyst tear-sheet dossier
+- 🧰 **CLI** — `agora snapshot` (no key) and `agora research` · 🧪 tests · cost/latency telemetry
 
 ## Architecture
 
 ```mermaid
 flowchart TD
-    U([Ticker / question]) --> O[Orchestrator · Lead Analyst<br/>Claude Opus 4.8]
-    O --> M[Market-Data Agent]
-    O --> N[News &amp; Sentiment Agent]
-    O --> F[Filings · RAG Agent]
-    M --> MCP[(Market-Data MCP server<br/>yfinance)]
-    N --> NEWS[(News / RSS)]
-    F --> VDB[(Vector DB · SEC filings)]
-    O --> G[Risk · Guardrail Agent<br/>disclaimers · hallucination check]
+    U([Ticker]) --> O[Orchestrator · Claude Opus 4.8<br/>plans, delegates, tool use]
+    O --> MD[Market-data tools]
+    O --> NS[News + VADER sentiment]
+    MD --> MCP[(Market-Data MCP server<br/>yfinance)]
+    NS --> NEWS[(Yahoo Finance news)]
+    O --> G[Guardrail / compliance<br/>grounding · disclaimers]
     G --> B([📄 Cited research brief])
-    O -.eval + trace.-> X[[Evals · Observability]]
+    O -. roadmap .-> F[Filings · RAG · vector DB]
+    O -. roadmap .-> E[Evals · observability dashboard]
 ```
-
-## Roadmap
-
-- [x] Market-data provider + **MCP server** (quote · fundamentals · price history)
-- [x] `agora snapshot <TICKER>` CLI (works with **no API key**)
-- [ ] Orchestrator + specialist sub-agents (Claude, tool use)
-- [ ] News & sentiment agent
-- [ ] RAG over SEC filings (vector DB + citations)
-- [ ] Risk / guardrail agent + structured brief
-- [ ] Evals (faithfulness + citation accuracy)
-- [ ] Observability (token / cost / latency)
-- [ ] FastAPI backend (streaming)
-- [ ] Next.js front end + live hosted demo
-- [ ] Docker + GitHub Actions CI/CD + Azure Container Apps
 
 ## Tech stack
 
 | Layer | Tech |
 |---|---|
 | Language | Python 3.12 |
-| LLM / agents | Claude (`anthropic` SDK) — Opus 4.8 orchestrator + Haiku 4.5 specialists |
-| Tools | Custom **MCP** server (Model Context Protocol) |
-| Data | `yfinance` · SEC EDGAR · RSS news (no keys for v1) |
-| RAG | LanceDB + embeddings |
-| Backend | FastAPI (streaming) |
-| Front end | Next.js |
-| Deploy | Docker · GitHub Actions · Azure Container Apps |
+| LLM / agents | Claude (`anthropic` SDK) — `claude-opus-4-8` orchestrator; `claude-haiku-4-5` for specialist calls |
+| Tools | Custom **MCP** server (Model Context Protocol) + in-process tool runner |
+| Data | `yfinance` (market data) · Yahoo Finance news · VADER sentiment |
+| Backend | **FastAPI** with streaming (SSE) |
+| Front end | **Next.js** (TypeScript, App Router) |
+| Quality | `pytest`, `ruff`, `mypy` |
 
 ## Quickstart
 
 ```bash
-# 1. Create and activate a virtual environment
+# 1. Backend — create a venv and install
 python -m venv .venv
-.venv\Scripts\activate        # Windows
-# source .venv/bin/activate   # macOS / Linux
+.venv\Scripts\activate            # Windows  (use: source .venv/bin/activate on macOS/Linux)
+pip install -e ".[api]"
 
-# 2. Install
-pip install -e .
-
-# 3. Try it — no API key required for market data:
+# 2. Try the CLI — no API key needed for market data
 agora snapshot AAPL
+
+# 3. For the AI brief, add your key, then run research
+copy .env.example .env            # then put your ANTHROPIC_API_KEY in .env
+agora research AAPL
 ```
 
-For the AI agents (Phase 2+), copy `.env.example` → `.env` and add your `ANTHROPIC_API_KEY`.
+### Run the streaming API
 
-### Run the MCP server
+```bash
+uvicorn agora.api.main:app --port 8000
+# GET /api/snapshot?symbol=AAPL   (JSON, no LLM)
+# GET /api/research?symbol=AAPL   (Server-Sent Events: status -> tool calls -> brief)
+```
+
+### Run the web UI
+
+```bash
+cd frontend
+npm install
+npm run dev                        # http://localhost:3000  (expects the API on :8000)
+```
+
+### Run the MCP server standalone
 
 ```bash
 python -m agora.mcp_servers.market_data_server
 ```
 
-Exposes `get_quote`, `get_fundamentals`, `get_price_history`, and `get_snapshot` over MCP — usable by Agora's agents or any MCP-compatible client.
+Exposes `get_quote`, `get_fundamentals`, `get_company_profile`, `get_price_history`, `get_snapshot`, and `get_recent_news` — usable by Agora's agents or any MCP-compatible client.
 
-## Project status
+## Roadmap
 
-🚧 **Under active construction.** Phase 1 (foundations + market-data MCP + CLI) is in place; the agent layer is next. See the roadmap above.
+- [ ] **RAG over SEC filings** — EDGAR ingestion → vector DB → inline citations (the architecture is wired for it)
+- [ ] **Dedicated guardrail agent** + machine-readable structured brief
+- [ ] **Evals** — faithfulness & citation-accuracy scoring
+- [ ] **Observability dashboard** — token / cost / latency
+- [ ] **Deploy** — Docker + GitHub Actions CI/CD → Azure Container Apps + hosted demo
 
 ## License
 
