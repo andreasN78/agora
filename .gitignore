@@ -27,6 +27,8 @@ node_modules/
 .next/
 out/
 npm-debug.log*
+*.tsbuildinfo
+next-env.d.ts
 
 # OS / IDE
 .DS_Store
